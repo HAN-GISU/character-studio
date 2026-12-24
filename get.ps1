@@ -1,17 +1,17 @@
-# Character Studio - one line installer (Windows 11).
-#   powershell -ExecutionPolicy Bypass -c "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/HAN-GISU/character-studio/main/get.ps1))) -Key XXXXX-..."
-# This form has no dollar sign, so it works the same pasted into Command Prompt or PowerShell.
+# Character Studio - downloader for AI agents and scripts (Windows 11).
+# People: get CharacterStudio-Setup.zip from the Releases page instead. No command is needed.
+# Save this file, read it, then run it from the saved file:
+#   powershell -NoProfile -ExecutionPolicy Bypass -File get.ps1 -Key XXXXX-... -NoGuide
 # Bypass allows scripts for this one run only. No Windows setting is changed.
-# What it does: downloads the latest release of HAN-GISU/character-studio to a temp folder, checks SHA-256,
+# Do not feed it to PowerShell straight from the internet. Windows Defender blocks that kind of command.
+# What it does: downloads CharacterStudio-Setup.zip of the latest release of HAN-GISU/character-studio to a temp folder, checks SHA-256,
 # unpacks it and runs scripts\install.ps1 from it. No admin rights. Nothing else is changed.
-# Saved as a file it takes arguments: powershell -NoProfile -ExecutionPolicy Bypass -File get.ps1 -Key XXXXX-... -NoGuide
-# irm ... | iex works too. "iex" takes no arguments, so the same options are also read from environment variables:
-#   -Key      $env:CS_KEY      key for the locked model. Used on this PC to unlock it, never sent anywhere
+#   -Key      $env:CS_KEY      key for the locked model. Used on this PC to unlock it, never sent anywhere. Asked for when missing
 #   -To       $env:CS_TO       install folder (default C:\CharacterStudio)
 #   -NoGuide  $env:CS_NOGUIDE  quiet: no progress bar, do not open the guide page at the end (for AI agents)
 #   -Desktop  $env:CS_DESKTOP  another folder for the shortcut (testing)
 #   -Base     $env:CS_BASE     another download address (testing)
-# Exit code when run as a file: 0 ready, 3 installed but the check found a problem, 2 not installed
+# Exit code: 0 ready, 3 installed but the check found a problem, 2 not installed
 # This file is ASCII only. Korean messages are written as \uXXXX so that every PC reads them the same.
 param([string]$Key = $env:CS_KEY, [string]$To = $env:CS_TO, [string]$Desktop = $env:CS_DESKTOP, [string]$Base = $env:CS_BASE, [switch]$NoGuide)
 & {
@@ -38,7 +38,7 @@ param([string]$Key = $env:CS_KEY, [string]$To = $env:CS_TO, [string]$Desktop = $
         if (-not "$Key".Trim() -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) { $Key = Read-Host (K '\uBAA8\uB378 \uC5F4\uC1E0\uB97C \uBD99\uC5EC \uB123\uC73C\uC138\uC694') }
         if (("$Key".ToUpperInvariant() -replace '[^0-9A-Z]', '').Length -ne 25) {
             Write-Host (K '[\uC124\uCE58\uD558\uC9C0 \uC54A\uC74C] \uBAA8\uB378 \uC5F4\uC1E0\uAC00 \uC5C6\uAC70\uB098 \uC798\uB838\uC2B5\uB2C8\uB2E4. \uC5F4\uC1E0\uAC00 \uC788\uC5B4\uC57C \uC124\uCE58\uB429\uB2C8\uB2E4.')
-            Write-Host (K '  \uD560 \uC77C: \uBC1B\uC740 \uAE00\uC758 \uD55C \uC904\uC744 \uCC98\uC74C\uBD80\uD130 \uB05D\uAE4C\uC9C0 \uB2E4\uC2DC \uBCF5\uC0AC\uD574 \uBD99\uC5EC \uB123\uC73C\uC138\uC694. \uC5F4\uC1E0\uAC00 \uC5C6\uC73C\uBA74 \uC774 \uC8FC\uC18C\uB97C \uC900 \uC0AC\uB78C\uC5D0\uAC8C \uBB3C\uC5B4\uBCF4\uC138\uC694.'); $global:LASTEXITCODE = 2; return
+            Write-Host (K '  \uD560 \uC77C: \uBC1B\uC740 \uAE00\uC758 \uC5F4\uC1E0\uB97C \uCC98\uC74C\uBD80\uD130 \uB05D\uAE4C\uC9C0 \uB2E4\uC2DC \uBCF5\uC0AC\uD574 -Key \uB4A4\uC5D0 \uB123\uC73C\uC138\uC694. \uC5F4\uC1E0\uAC00 \uC5C6\uC73C\uBA74 \uC774 \uC8FC\uC18C\uB97C \uC900 \uC0AC\uB78C\uC5D0\uAC8C \uBB3C\uC5B4\uBCF4\uC138\uC694.'); $global:LASTEXITCODE = 2; return
         }
         $url = if ($Base) { $Base.TrimEnd('/') } else { 'https://github.com/HAN-GISU/character-studio/releases/latest/download' }
         $work = Join-Path ([IO.Path]::GetTempPath()) 'CharacterStudio-setup'
@@ -79,18 +79,18 @@ param([string]$Key = $env:CS_KEY, [string]$To = $env:CS_TO, [string]$Desktop = $
             $set = Join-Path $work 'set'; if (Test-Path -LiteralPath $set) { Remove-Item -LiteralPath $set -Recurse -Force }
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             foreach ($a in $m.assets) { if ($a.unpack) { [IO.Compression.ZipFile]::ExtractToDirectory((Join-Path $work $a.name), $set) } }
-            foreach ($a in $m.assets) { if ($a.place) { Copy-Item -LiteralPath (Join-Path $work $a.name) -Destination (Join-Path $set $a.place) -Force } }
+            if (-not (Test-Path -LiteralPath (Join-Path $set 'scripts\install.ps1'))) { $set = @(Get-ChildItem -LiteralPath $set -Directory)[0].FullName }
         } catch {
             Write-Host ((K '[\uC124\uCE58\uD558\uC9C0 \uC54A\uC74C] \uBC1B\uC9C0 \uBABB\uD588\uC2B5\uB2C8\uB2E4: {0}') -f $_.Exception.Message)
-            Write-Host (K '  \uD560 \uC77C: \uC778\uD130\uB137 \uC5F0\uACB0\uC744 \uD655\uC778\uD558\uACE0 \uAC19\uC740 \uC904\uC744 \uB2E4\uC2DC \uBD99\uC5EC \uB123\uC73C\uC138\uC694. \uBC1B\uC740 \uB370\uAE4C\uC9C0\uB294 \uB0A8\uC544 \uC788\uC2B5\uB2C8\uB2E4.'); $global:LASTEXITCODE = 2; return
+            Write-Host (K '  \uD560 \uC77C: \uC778\uD130\uB137 \uC5F0\uACB0\uC744 \uD655\uC778\uD558\uACE0 \uAC19\uC740 \uBA85\uB839\uC744 \uB2E4\uC2DC \uC2E4\uD589\uD558\uC138\uC694. \uBC1B\uC740 \uB370\uAE4C\uC9C0\uB294 \uB0A8\uC544 \uC788\uC2B5\uB2C8\uB2E4.'); $global:LASTEXITCODE = 2; return
         }
         $x = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $set 'scripts\install.ps1'))
-        if ($To) { $x += @('-To', $To) }; if ($Key) { $env:CS_KEY = $Key };      # \uC5F4\uC1E0\uB294 \uBA85\uB839\uC904\uC5D0 \uB0A8\uC9C0 \uC54A\uAC8C \uD658\uACBD \uBCC0\uC218\uB85C \uB118\uAE34\uB2E4
+        if ($To) { $x += @('-To', $To) }; if ($Key) { $env:CS_KEY = $Key };      # the key goes to install.ps1 through an environment variable, not on its command line
         if ($Desktop) { $x += @('-Desktop', $Desktop) }; if ($quiet) { $x += '-NoGuide' }
         & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') @x
         if ((0, 3) -contains $LASTEXITCODE) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
         else { $r = $LASTEXITCODE; Write-Host ((K '  \uBC1B\uC740 \uD30C\uC77C\uC740 {0} \uD3F4\uB354\uC5D0 \uB0A8\uC544 \uC788\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC124\uCE58\uD558\uBA74 \uC774\uC5B4\uC11C \uC4F0\uACE0, \uADF8\uB9CC\uB450\uB824\uBA74 \uC9C0\uC6CC\uB3C4 \uB429\uB2C8\uB2E4.') -f $work); $global:LASTEXITCODE = $r }
     } finally { if ($enc) { try { [Console]::OutputEncoding = $enc } catch {} } }
 }
-# Only when run as a file. With "iex" an exit here would close the terminal window.
+# Only when run as a file. Elsewhere an exit here would close the terminal window.
 if ($MyInvocation.MyCommand.CommandType -eq 'ExternalScript') { exit $global:LASTEXITCODE }

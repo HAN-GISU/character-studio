@@ -78,8 +78,11 @@ try {
     $M = Join-Path $Files 'model'; $pack = Join-Path $Files 'model.pack'
     if (-not (Test-Path -LiteralPath $M) -and (Test-Path -LiteralPath $pack)) {
         if (-not $Key) { $Key = $env:CS_KEY }
-        if (-not $Key -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) { $Key = Read-Host '모델 열쇠를 붙여 넣으세요' }
-        if (-not $Key) { Stop-Setup '모델이 잠겨 있는데 열쇠가 없습니다.' '받은 글에 적힌 모델 열쇠를 -Key 뒤에 넣어 다시 실행하세요.' }
+        if (-not $Key -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) {
+            Say '  캐릭터가 잠겨 있습니다. 받은 글에 적힌 모델 열쇠를 복사하고, 이 창에서 마우스 오른쪽 버튼을 누르면 붙습니다.'
+            for ($i = 0; $i -lt 5; $i++) { $Key = Read-Host '  모델 열쇠를 붙여 넣으세요'; if (($Key.ToUpperInvariant() -replace '[^0-9A-Z]', '').Length -eq 25) { break }; Say '  열쇠는 글자와 숫자 25자입니다. 처음부터 끝까지 다시 복사해 주세요.' }
+        }
+        if (-not $Key) { Stop-Setup '모델이 잠겨 있는데 열쇠가 없습니다.' '설치.cmd를 다시 누르고 받은 글의 열쇠를 붙여 넣으세요. AI가 명령으로 할 때는 -Key 뒤에 넣습니다.' }
         Say '  모델을 여는 중입니다.'
         $pw = [Text.Encoding]::ASCII.GetBytes(($Key.ToUpperInvariant() -replace '[^0-9A-Z]', ''))
         $in = [IO.File]::OpenRead($pack)
@@ -99,7 +102,8 @@ try {
     if (-not (Test-Path -LiteralPath $M)) { Stop-Setup '모델 파일이 없습니다.' '세트를 다시 받으세요.' }
     $P = [IO.File]::ReadAllText((Join-Path $M 'pack.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
 
-    # 목록(pack.json)에 적힌 그림, 모델 자료, 안내 페이지만 쓴다. 다른 종류가 적혀 있으면 멈추고, 목록에 없는 파일은 복사하지 않는다
+    # 목록(pack.json)에 적힌 그림, 모델 자료, 안내 페이지만 쓴다. 다른 종류나 설치 폴더 밖을 가리키는 이름이 적혀 있으면 멈추고, 목록에 없는 파일은 복사하지 않는다
+    foreach ($n in @($P.shortcut) + @($P.models | ForEach-Object { $_.name; $_.folder })) { if ("$n" -notmatch '^[^\\/:*?"<>|\r\n]+$' -or "$n" -match '^[. ]|[. ]$') { Stop-Setup "모델 꾸러미에 쓸 수 없는 이름이 있습니다: $n" '설치하지 말고, 이 글을 이 프로그램을 준 사람에게 보내 주세요.' } }
     foreach ($f in $P.files) { if ('.png', '.json', '.bin', '.html', '.css', '.ico' -notcontains [IO.Path]::GetExtension($f.path) -or $f.path -notmatch '^\w+\\[^\\/:*?"<>|]+$') { Stop-Setup "모델 꾸러미에 쓰지 않는 종류의 파일이 있습니다: $($f.path)" '설치하지 말고, 이 글을 이 프로그램을 준 사람에게 보내 주세요.' } }
     foreach ($f in $P.files) { $q = Join-Path $M $f.path; if (-not (Test-Path -LiteralPath $q) -or (Get-Hash $q) -ne $f.sha256) { Stop-Setup "받은 파일이 깨졌거나 빠졌습니다: $($f.path)" '다시 받아서 설치하세요.' } }
 
