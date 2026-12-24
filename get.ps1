@@ -1,11 +1,12 @@
 # Character Studio - one line installer (Windows 11).
 #   powershell -ExecutionPolicy Bypass -c "& ([scriptblock]::Create((irm https://raw.githubusercontent.com/HAN-GISU/character-studio/main/get.ps1))) -Key XXXXX-..."
-# This form has no dollar sign, so it works the same pasted into Command Prompt, PowerShell or the Run dialog.
+# This form has no dollar sign, so it works the same pasted into Command Prompt or PowerShell.
+# Bypass allows scripts for this one run only. No Windows setting is changed.
 # What it does: downloads the latest release of HAN-GISU/character-studio to a temp folder, checks SHA-256,
 # unpacks it and runs scripts\install.ps1 from it. No admin rights. Nothing else is changed.
 # Saved as a file it takes arguments: powershell -NoProfile -ExecutionPolicy Bypass -File get.ps1 -Key XXXXX-... -NoGuide
 # irm ... | iex works too. "iex" takes no arguments, so the same options are also read from environment variables:
-#   -Key      $env:CS_KEY      key for the locked model
+#   -Key      $env:CS_KEY      key for the locked model. Used on this PC to unlock it, never sent anywhere
 #   -To       $env:CS_TO       install folder (default C:\CharacterStudio)
 #   -NoGuide  $env:CS_NOGUIDE  quiet: no progress bar, do not open the guide page at the end (for AI agents)
 #   -Desktop  $env:CS_DESKTOP  another folder for the shortcut (testing)
@@ -33,6 +34,12 @@ param([string]$Key = $env:CS_KEY, [string]$To = $env:CS_TO, [string]$Desktop = $
         elseif (-not (Test-Path -LiteralPath (Join-Path $env:SystemRoot 'System32\mfplat.dll'))) { $no = K '\uC708\uB3C4\uC6B0 \uBBF8\uB514\uC5B4 \uAE30\uB2A5\uC774 \uC5C6\uC2B5\uB2C8\uB2E4(N \uC5D0\uB514\uC158). \uC708\uB3C4\uC6B0 \uC124\uC815\uC5D0\uC11C "\uC120\uD0DD\uC801 \uAE30\uB2A5"\uC744 \uCC3E\uC544 "\uBBF8\uB514\uC5B4 \uAE30\uB2A5 \uD329"\uC744 \uCD94\uAC00\uD558\uACE0, PC\uB97C \uB2E4\uC2DC \uC2DC\uC791\uD55C \uB2E4\uC74C \uC124\uCE58\uD558\uC138\uC694.' }
         elseif (@('MachinePolicy', 'UserPolicy' | ForEach-Object { "$(Get-ExecutionPolicy -Scope $_)" } | Where-Object { 'Restricted', 'AllSigned' -contains $_ }).Count) { $no = K '\uC774 PC\uB97C \uAD00\uB9AC\uD558\uB294 \uACF3(\uD68C\uC0AC\uB098 \uD559\uAD50)\uC5D0\uC11C \uC2A4\uD06C\uB9BD\uD2B8\uB97C \uB9C9\uC544 \uB450\uC5C8\uC2B5\uB2C8\uB2E4. \uB2E4\uB978 PC\uC5D0\uC11C \uC4F0\uC138\uC694.' }
         if ($no) { Write-Host ((K '[\uC124\uCE58\uD558\uC9C0 \uC54A\uC74C] {0}') -f $no); $global:LASTEXITCODE = 2; return }
+        # Without the key nothing can be installed, so ask before downloading 147 MB. The key has 25 letters and digits.
+        if (-not "$Key".Trim() -and [Environment]::UserInteractive -and -not [Console]::IsInputRedirected) { $Key = Read-Host (K '\uBAA8\uB378 \uC5F4\uC1E0\uB97C \uBD99\uC5EC \uB123\uC73C\uC138\uC694') }
+        if (("$Key".ToUpperInvariant() -replace '[^0-9A-Z]', '').Length -ne 25) {
+            Write-Host (K '[\uC124\uCE58\uD558\uC9C0 \uC54A\uC74C] \uBAA8\uB378 \uC5F4\uC1E0\uAC00 \uC5C6\uAC70\uB098 \uC798\uB838\uC2B5\uB2C8\uB2E4. \uC5F4\uC1E0\uAC00 \uC788\uC5B4\uC57C \uC124\uCE58\uB429\uB2C8\uB2E4.')
+            Write-Host (K '  \uD560 \uC77C: \uBC1B\uC740 \uAE00\uC758 \uD55C \uC904\uC744 \uCC98\uC74C\uBD80\uD130 \uB05D\uAE4C\uC9C0 \uB2E4\uC2DC \uBCF5\uC0AC\uD574 \uBD99\uC5EC \uB123\uC73C\uC138\uC694. \uC5F4\uC1E0\uAC00 \uC5C6\uC73C\uBA74 \uC774 \uC8FC\uC18C\uB97C \uC900 \uC0AC\uB78C\uC5D0\uAC8C \uBB3C\uC5B4\uBCF4\uC138\uC694.'); $global:LASTEXITCODE = 2; return
+        }
         $url = if ($Base) { $Base.TrimEnd('/') } else { 'https://github.com/HAN-GISU/character-studio/releases/latest/download' }
         $work = Join-Path ([IO.Path]::GetTempPath()) 'CharacterStudio-setup'
         function Test-Hash($p, $sha) { (Test-Path -LiteralPath $p) -and (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash -ieq $sha }
@@ -82,6 +89,7 @@ param([string]$Key = $env:CS_KEY, [string]$To = $env:CS_TO, [string]$Desktop = $
         if ($Desktop) { $x += @('-Desktop', $Desktop) }; if ($quiet) { $x += '-NoGuide' }
         & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') @x
         if ((0, 3) -contains $LASTEXITCODE) { Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue }
+        else { $r = $LASTEXITCODE; Write-Host ((K '  \uBC1B\uC740 \uD30C\uC77C\uC740 {0} \uD3F4\uB354\uC5D0 \uB0A8\uC544 \uC788\uC2B5\uB2C8\uB2E4. \uB2E4\uC2DC \uC124\uCE58\uD558\uBA74 \uC774\uC5B4\uC11C \uC4F0\uACE0, \uADF8\uB9CC\uB450\uB824\uBA74 \uC9C0\uC6CC\uB3C4 \uB429\uB2C8\uB2E4.') -f $work); $global:LASTEXITCODE = $r }
     } finally { if ($enc) { try { [Console]::OutputEncoding = $enc } catch {} } }
 }
 # Only when run as a file. With "iex" an exit here would close the terminal window.

@@ -99,13 +99,15 @@ try {
     if (-not (Test-Path -LiteralPath $M)) { Stop-Setup '모델 파일이 없습니다.' '세트를 다시 받으세요.' }
     $P = [IO.File]::ReadAllText((Join-Path $M 'pack.json'), [Text.Encoding]::UTF8) | ConvertFrom-Json
 
+    # 목록(pack.json)에 적힌 그림, 모델 자료, 안내 페이지만 쓴다. 다른 종류가 적혀 있으면 멈추고, 목록에 없는 파일은 복사하지 않는다
+    foreach ($f in $P.files) { if ('.png', '.json', '.bin', '.html', '.css', '.ico' -notcontains [IO.Path]::GetExtension($f.path) -or $f.path -notmatch '^\w+\\[^\\/:*?"<>|]+$') { Stop-Setup "모델 꾸러미에 쓰지 않는 종류의 파일이 있습니다: $($f.path)" '설치하지 말고, 이 글을 이 프로그램을 준 사람에게 보내 주세요.' } }
     foreach ($f in $P.files) { $q = Join-Path $M $f.path; if (-not (Test-Path -LiteralPath $q) -or (Get-Hash $q) -ne $f.sha256) { Stop-Setup "받은 파일이 깨졌거나 빠졌습니다: $($f.path)" '다시 받아서 설치하세요.' } }
 
     # 6. 모델을 새 폴더에 다 만들고 검사한다. 여기까지는 쓰던 엔진과 모델을 건드리지 않는다
     $cd = Join-Path $Work '검사'; New-Item -ItemType Directory -Force -Path $cd | Out-Null; foreach ($n in 'dvcheck.exe', 'defaults.json') { Copy-Item -LiteralPath (Join-Path (Join-Path $Files 'engine') $n) -Destination $cd; Unblock-File -LiteralPath (Join-Path $cd $n) -ErrorAction SilentlyContinue }
     foreach ($v in $P.models) {
         $new = Join-Path $Work $v.name; New-Item -ItemType Directory -Force -Path $new | Out-Null
-        foreach ($s in 'common', $v.folder) { Get-ChildItem -LiteralPath (Join-Path $M $s) -File | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $new $_.Name) -Force } }
+        foreach ($s in 'common', $v.folder) { foreach ($f in $P.files) { if ((Split-Path -Parent $f.path) -ieq $s) { Copy-Item -LiteralPath (Join-Path $M $f.path) -Destination (Join-Path $new (Split-Path -Leaf $f.path)) -Force } } }
         $r = Try-Run (Join-Path $cd 'dvcheck.exe') ('validate "' + $new + '"') $cd
         if ($r[0] -eq -1) { Stop-Setup "윈도우나 백신이 이 프로그램의 실행을 막았습니다: $($r[1])" "유료 서명이 없는 프로그램이라 스마트 앱 컨트롤이나 백신이 막을 수 있습니다. 보안 기능을 끌지는 PC 주인이 정합니다. 잘 모르겠으면 이 글을 이 프로그램을 준 사람에게 보내 주세요. 자세한 설명은 아래 주소의 '프로그램이 막힐 때'에 있습니다.`r`n  $Help" }
         if ($r[0] -eq -2 -or $r[0] -lt -1000) { Stop-Setup "검사 프로그램이 제대로 돌지 않았습니다(값 $($r[0])). $($r[1])" 'PC를 다시 시작하고 Windows 업데이트를 한 다음 다시 설치하세요. 또 그러면 이 글을 이 프로그램을 준 사람에게 보내 주세요.' }
@@ -123,7 +125,8 @@ try {
     Get-ChildItem -LiteralPath $PSScriptRoot -File | ForEach-Object { if ($_.DirectoryName -ine (Join-Path $To 'scripts')) { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $To 'scripts') -Force } }
     Copy-Item -LiteralPath $list -Destination (Join-Path $To 'scripts\list.json') -Force
     foreach ($n in 'files\cmd\점검.cmd', 'files\cmd\지우기.cmd', 'files\cmd\AI에게 줄 글 복사.cmd', 'files\cmd\사용법.md', 'AGENTS.md', 'CLAUDE.md', 'LICENSES.md') { $s = Join-Path $Set $n; if ((Test-Path -LiteralPath $s) -and $Set -ine $To) { Copy-Item -LiteralPath $s -Destination $To -Force } }
-    foreach ($s in (Join-Path $Set 'docs'), (Join-Path $M 'guide')) { if (Test-Path -LiteralPath $s) { $d = Join-Path $To (Split-Path -Leaf $s); New-Item -ItemType Directory -Force -Path $d | Out-Null; Get-ChildItem -LiteralPath $s -Force | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $d -Recurse -Force } } }
+    $s = Join-Path $Set 'docs'; $d = Join-Path $To 'docs'; if ((Test-Path -LiteralPath $s) -and $Set -ine $To) { New-Item -ItemType Directory -Force -Path $d | Out-Null; Get-ChildItem -LiteralPath $s -Force | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $d -Recurse -Force } }
+    New-Item -ItemType Directory -Force -Path (Join-Path $To 'guide') | Out-Null; foreach ($f in $P.files) { if ((Split-Path -Parent $f.path) -ieq 'guide') { Copy-Item -LiteralPath (Join-Path $M $f.path) -Destination (Join-Path $To $f.path) -Force } }
 
     # 설명서에는 처음 값(C:\CharacterStudio)이 적혀 있다. 다른 곳에 설치했으면 그 경로로 바꾼다
     if ($To -ine 'C:\CharacterStudio') {

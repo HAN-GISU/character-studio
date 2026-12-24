@@ -23,5 +23,5 @@ foreach ($f in 'AGENTS.md', 'docs\broadcast.md', 'docs\troubleshooting.md') {
 $t += '===== 여기까지가 설명서야. 내가 묻고 싶은 것 ====='; $t += ''
 $text = ($t -join "`r`n") -ireplace [regex]::Escape($env:USERPROFILE), '%USERPROFILE%'      # 사용자 폴더에 설치한 PC에서 계정 이름이 나가지 않게
 if ($Out) { [IO.File]::WriteAllText($Out, $text, (New-Object Text.UTF8Encoding $false)); Write-Output "적었습니다: $Out" }
-else { Set-Clipboard -Value $text; Write-Output ''; Write-Output "복사했습니다. AI 대화창에 Ctrl+V로 붙여 넣고, 맨 끝에 묻고 싶은 것을 적으세요." }
+else { Set-Clipboard -Value $text; Write-Output ''; Write-Output "복사했습니다. AI 대화창에 Ctrl+V로 붙여 넣고, 맨 끝에 묻고 싶은 것을 적으세요."; Write-Output '카메라와 이어폰 같은 장치의 이름이 들어 있습니다. 사람 이름이 보이면 지우고 보내세요.' }
 exit 0
