@@ -35,7 +35,7 @@ if (-not $here) { Add 'F0' '문제' '설치' "설치된 캐릭터 스튜디오�
 
 # 윈도우
 $cv = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'; $build = [int](Reg $cv 'CurrentBuildNumber'); $ver = Reg $cv 'DisplayVersion'
-if ($build -lt 22000) { Add 'W1' '문제' '윈도우' "윈도우 11이 아닙니다(빌드 $build)." '윈도우 11로 올려야 열립니다.' }
+if ($build -lt 22000) { Add 'W1' '문제' '윈도우' "윈도우 11이 아닙니다(빌드 $build). 윈도우 10에서 제대로 도는지는 확인하지 못했습니다." '윈도우 11로 올린 다음 쓰세요.' }
 elseif ($build -lt 26100) { Add 'W1' '주의' '윈도우' "윈도우 11 $ver (빌드 $build). 쓸 수 있지만, 15분 넘게 방송하면 시청자에게 게임 소리가 지직거릴 수 있습니다." 'Windows 업데이트로 24H2(빌드 26100) 이상을 권합니다.' }
 else { Add 'W1' '좋음' '윈도우' "윈도우 11 $ver (빌드 $build)" }
 $sac = Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy' 'VerifiedAndReputablePolicyState'
@@ -74,7 +74,7 @@ $shot = Join-Path $shotDir '화면.png'
 if ($main) {
     New-Item -ItemType Directory -Force -Path $shotDir -ErrorAction SilentlyContinue | Out-Null; if (Test-Path -LiteralPath $shot) { Remove-Item -LiteralPath $shot -Force }
     $x = Try-Run (Join-Path $Folder 'engine.exe') ('--preview "' + (Join-Path (Join-Path $Folder 'models') $main) + '" "' + $shot + '" start-lips-ask') 60
-    if ($x[0] -eq 0 -and (Test-Path -LiteralPath $shot) -and (Get-Item -LiteralPath $shot).Length -gt 60000) { Add 'F3' '좋음' '그려 보기' "엔진이 캐릭터를 그렸습니다: $shot" } elseif ($x[0] -eq -1) { Add 'F3' '문제' '그려 보기' "engine.exe가 실행되지 않습니다: $($x[1])" 'guide\잘 안 될 때.html(AI는 docs\troubleshooting.md)의 "프로그램이 막힐 때"를 보세요.' } else { Add 'F3' '문제' '그려 보기' "엔진이 그림을 만들지 못했습니다(값 $($x[0])): $($x[1])" '그래픽카드 드라이버를 최신으로 올리고 다시 점검하세요.' }
+    if ($x[0] -eq 0 -and (Test-Path -LiteralPath $shot) -and (Get-Item -LiteralPath $shot).Length -gt 60000) { Add 'F3' '좋음' '그려 보기' "엔진이 캐릭터를 그렸습니다: $shot (그림 오른쪽에 보이는 설정은 견본이라 내 설정과 다릅니다)" } elseif ($x[0] -eq -1) { Add 'F3' '문제' '그려 보기' "engine.exe가 실행되지 않습니다: $($x[1])" 'guide\잘 안 될 때.html(AI는 docs\troubleshooting.md)의 "프로그램이 막힐 때"를 보세요.' } else { Add 'F3' '문제' '그려 보기' "엔진이 그림을 만들지 못했습니다(값 $($x[0])): $($x[1])" '그래픽카드 드라이버를 최신으로 올리고 다시 점검하세요.' }
 }
 }
 
@@ -92,7 +92,7 @@ if (-not $here) {} elseif ($x[0] -ne 0) { Add 'T1' '문제' '얼굴 추적' "tra
 elseif ($sdk) { Add 'T1' '좋음' '얼굴 추적' 'NVIDIA 추적기가 있어 그쪽을 먼저 씁니다(더 정밀합니다). 안 되면 기본 방식으로 저절로 바뀝니다.' }
 elseif ($arv) { Add 'T1' '좋음' '얼굴 추적' "기본 방식(MediaPipe)을 씁니다. NVIDIA 얼굴 추적기가 있지만 버전($arv)이 0.8.7이 아닙니다." 'NVIDIA 방식을 쓰려면 0.8.7을 설치합니다(선택). guide\얼굴 추적.html에 있습니다.' }
 elseif ($rtx) { Add 'T1' '좋음' '얼굴 추적' '기본 방식(MediaPipe)을 씁니다. 바로 쓸 수 있습니다.' 'RTX 그래픽카드라 NVIDIA 방식을 더하면 고개와 눈썹이 더 정밀해집니다(선택). guide\얼굴 추적.html에 있습니다.' }
-else { Add 'T1' '좋음' '얼굴 추적' '기본 방식(MediaPipe)을 씁니다. 바로 쓸 수 있습니다.' }
+else { Add 'T1' '좋음' '얼굴 추적' '기본 방식(MediaPipe)을 씁니다. 바로 쓸 수 있습니다.' '화면에 "NVIDIA 추적을 쓰려면"으로 시작하는 글이 나와도 할 일이 없습니다. 그 방식은 RTX 그래픽카드에서만 됩니다.' }
 
 # 카메라와 마이크. '데스크톱 앱이 접근하도록 허용'이 꺼져 있으면 까만 화면이나 '카메라 없음'이 된다
 $cs = 'Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore'
