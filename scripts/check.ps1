@@ -55,10 +55,13 @@ if (Test-Path -LiteralPath $list) {
 } else { Add 'F1' '문제' '엔진 파일' '파일 목록이 없습니다.' '설치를 다시 하세요.' }
 $pj = Join-Path $Folder 'scripts\models.json'; $PK = if (Test-Path -LiteralPath $pj) { try { [IO.File]::ReadAllText($pj, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch {} }
 function Broken($n) { foreach ($v in @($PK.models | Where-Object { $_.name -eq $n })) { foreach ($f in $PK.files) { $d, $b = $f.path -split '\\', 2; if ('common', $v.folder -contains $d) { $q = Join-Path (Join-Path (Join-Path $Folder 'models') $n) $b; if (-not (Test-Path -LiteralPath $q) -or (Get-FileHash -LiteralPath $q -Algorithm SHA256).Hash -ine $f.sha256) { $b } } } } }
-if ($info -and $info.version) { Add 'I1' '정보' '설치' "버전 $($info.version), 캐릭터 $($info.model). $($info.installed)에 $($info.how) 설치했습니다. 바탕 화면의 바로 가기 이름: $("$($info.link)" -replace '\.lnk$', '')" }
+if ($info -and $info.version) { Add 'I1' '정보' '설치' "버전 $($info.version), 캐릭터 $(if ($info.model) { $info.model } else { '추가 전' }). $($info.installed)에 $($info.how) 설치했습니다. 바탕 화면의 바로 가기 이름: $("$($info.link)" -replace '\.lnk$', '')" }
 $names = @(Get-ChildItem -LiteralPath (Join-Path $Folder 'models') -Directory -ErrorAction SilentlyContinue | Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'model.json') } | ForEach-Object { $_.Name })
 foreach ($v in @($PK.models)) { if ($v.name -and $names -notcontains $v.name) { Add 'F2' '문제' "모델 $($v.name)" '캐릭터 폴더가 없거나 비어 있습니다.' '설치를 한 번 더 하세요.' } }
-if (-not $names -and -not $PK) { Add 'F2' '문제' '모델' '모델이 하나도 없습니다.' '설치를 다시 하세요.' }
+if (-not $names -and -not $PK) {
+    if ($info.model) { Add 'F2' '문제' '모델' '설치된 모델을 찾을 수 없습니다.' '엔진의 업데이트 화면에서 모델을 다시 받으세요.' }
+    else { Add 'F2' '정보' '모델' '엔진 설치가 끝났습니다. 아직 모델이 없습니다.' 'engine.exe를 켜고 업데이트 화면에서 받은 모델 키를 직접 입력하세요.' }
+}
 foreach ($n in $names) {
     $x = Try-Run (Join-Path $Folder 'dvcheck.exe') ('validate "' + (Join-Path (Join-Path $Folder 'models') $n) + '"')
     $br = @(Broken $n)
