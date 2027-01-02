@@ -74,7 +74,7 @@ param([string]$To = $env:CS_TO, [string]$Desktop = $env:CS_DESKTOP, [string]$Bas
             $m = [Text.Encoding]::UTF8.GetString($raw) | ConvertFrom-Json
             $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
             if ($m.product -cne 'CharacterStudio' -or $m.format -ne 1 -or [long]$m.issued -gt $now + 300 -or [long]$m.expires -le $now) { throw (K '\uBC30\uD3EC \uC815\uBCF4\uAC00 \uC720\uD6A8\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. PC\uC758 \uB0A0\uC9DC\uC640 \uC2DC\uAC04\uC744 \uD655\uC778\uD558\uC138\uC694.') }
-            if ($m.release -cne '1.8' -or [long]$m.revision -lt [long]'180') { throw (K '\uBC30\uD3EC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uCD5C\uC2E0 get.ps1\uC744 \uB2E4\uC2DC \uBC1B\uC73C\uC138\uC694.') }
+            if ($m.release -cne '1.9' -or [long]$m.revision -lt [long]'190') { throw (K '\uBC30\uD3EC \uBC84\uC804\uC774 \uB2E4\uB985\uB2C8\uB2E4. \uCD5C\uC2E0 get.ps1\uC744 \uB2E4\uC2DC \uBC1B\uC73C\uC138\uC694.') }
             $asset = if ($up) { $m.update } else { $m.engine }
             $expected = if ($up) { 'CharacterStudio-Update.zip' } else { 'CharacterStudio-Engine.zip' }
             if ($asset.name -cne $expected -or $asset.sha256 -notmatch '^[0-9a-f]{64}$' -or [long]$asset.size -le 0) { throw (K '\uC62C\uBC14\uB978 \uC5D4\uC9C4 \uBC30\uD3EC \uC815\uBCF4\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4.') }
